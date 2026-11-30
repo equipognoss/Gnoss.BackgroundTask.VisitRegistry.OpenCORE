@@ -1,4 +1,4 @@
-using System;
+锘縰sing System;
 using System.Collections.Generic;
 using System.Text;
 using System.Data;
@@ -72,11 +72,11 @@ namespace Es.Riam.Gnoss.ServicioActualizacionOffline
 
             if (!puertoUdpBloqueado)
             {
-                //Creamos el canal de comunicaci髇 por el puerto cargado de configuraci髇
+                //Creamos el canal de comunicaci贸n por el puerto cargado de configuraci贸n
                 ClienteUDP = new UdpClient(mPUERTO_UDP_VISITAS);
                 loggingService.GuardarLog("UDPListener: '" + mFicheroConfiguracionBD + "' Escuchando por el puerto: " + mPUERTO_UDP_VISITAS, mlogger);
 
-                // Permitimos que m醩 de un cliente escuche en el mismo puerto.
+                // Permitimos que m谩s de un cliente escuche en el mismo puerto.
                 ClienteUDP.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
 
                 EstaHiloActivo = true;
@@ -94,12 +94,12 @@ namespace Es.Riam.Gnoss.ServicioActualizacionOffline
 
                         if (datosRecibidos.Equals(SOCKETSOFFLINE_ACTIVADOR_UDP))
                         {
-                            // Marcar el hilo activo y tambi閚 en el diccionario de Hilos 
+                            // Marcar el hilo activo y tambi茅n en el diccionario de Hilos 
                             EstaHiloActivo = true;
                         }
                         else if (datosRecibidos.Equals(SOCKETSOFFLINE_CANCELADOR_HILO_UDP))
                         {
-                            //Cerramos la conexi髇 de la variable UDP
+                            //Cerramos la conexi贸n de la variable UDP
                             ClienteUDP.Close();
                             ClienteUDP = null;
                             ControladorConexiones.CerrarConexiones();
@@ -112,7 +112,7 @@ namespace Es.Riam.Gnoss.ServicioActualizacionOffline
                     }
                     catch (OperationCanceledException)
                     {
-                        //Cerramos la conexi髇 de la variable UDP
+                        //Cerramos la conexi贸n de la variable UDP
                         ClienteUDP.Close();
                         ClienteUDP = null;
                         ControladorConexiones.CerrarConexiones();
@@ -120,7 +120,7 @@ namespace Es.Riam.Gnoss.ServicioActualizacionOffline
                     }
                     catch (ObjectDisposedException)
                     {
-                        //Cerramos la conexi髇 de la variable UDP
+                        //Cerramos la conexi贸n de la variable UDP
                         ClienteUDP.Close();
                         ClienteUDP = null;
                         ControladorConexiones.CerrarConexiones();
@@ -128,7 +128,7 @@ namespace Es.Riam.Gnoss.ServicioActualizacionOffline
                     }
                     catch (Exception ex)
                     {
-                        loggingService.GuardarLog("UDPListener ERROR:  Excepci髇: " + ex.ToString() + "\n\n\tTraza: " + ex.StackTrace, mlogger);
+                        loggingService.GuardarLog("UDPListener ERROR:  Excepci贸n: " + ex.ToString() + "\n\n\tTraza: " + ex.StackTrace, mlogger);
                     }
                 }
 
