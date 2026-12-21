@@ -21,66 +21,65 @@ using Es.Riam.AbstractsOpen;
 using Microsoft.Extensions.Logging;
 using Es.Riam.Gnoss.Elementos.Suscripcion;
 
-namespace Es.Riam.Gnoss.ServicioActualizacionOffline
+namespace Es.Riam.Gnoss.ServicioActualizacionOffline;
+
+public class ActualizarNumeroVisitasVirtuoso : ControladorServicioGnoss
 {
-    public class ActualizarNumeroVisitasVirtuoso : ControladorServicioGnoss
+    #region Miembros
+
+    private int mNumHorasIntervalo;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    #endregion
+
+    public ActualizarNumeroVisitasVirtuoso(int pNumHorasIntervalo, IServiceScopeFactory serviceScopeFactory, ConfigService configService, ILogger<ActualizarNumeroVisitasVirtuoso> logger, ILoggerFactory loggerFactory)
+        : base(serviceScopeFactory, configService, logger, loggerFactory)
     {
-        #region Miembros
+        mNumHorasIntervalo = pNumHorasIntervalo;
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
 
-        private int mNumHorasIntervalo;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
+    #region Metodos
 
-        #endregion
+    /// <summary>
+    /// Procesa las visitas escritas en el fichero. Las agrupa y las procesa.
+    /// </summary>
+    public override void RealizarMantenimiento(EntityContext entityContext, EntityContextBASE entityContextBASE, UtilidadesVirtuoso utilidadesVirtuoso, LoggingService loggingService, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication)
+    {
+        ParametroAplicacionCN paramCN = new ParametroAplicacionCN(entityContext, loggingService, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
+        GestorParametroAplicacion gestorParametroAplicacion = new GestorParametroAplicacion();
+        ParametroAplicacionGBD parametroAplicacionGBD = new ParametroAplicacionGBD(loggingService, entityContext, mConfigService);
+        parametroAplicacionGBD.ObtenerConfiguracionGnoss(gestorParametroAplicacion);
+        mUrlIntragnoss = gestorParametroAplicacion.ParametroAplicacion.Find(parametroApp => parametroApp.Parametro.Equals("UrlIntragnoss")).Valor;
 
-        public ActualizarNumeroVisitasVirtuoso(int pNumHorasIntervalo, IServiceScopeFactory serviceScopeFactory, ConfigService configService, ILogger<ActualizarNumeroVisitasVirtuoso> logger, ILoggerFactory loggerFactory)
-            : base(serviceScopeFactory, configService,logger,loggerFactory)
+        DocumentacionCN docCN = new DocumentacionCN(entityContext, loggingService, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
+        DataWrapperDocumentacion docDW = docCN.ObtenerUltimosRecursosVisitados(mNumHorasIntervalo);
+        VirtuosoAD virtuosoAD = new VirtuosoAD(loggingService, entityContext, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<VirtuosoAD>(), mLoggerFactory);
+        FacetadoAD facAD = new FacetadoAD(mUrlIntragnoss, loggingService, entityContext, mConfigService, virtuosoAD, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<FacetadoAD>(), mLoggerFactory);
+
+        foreach (AD.EntityModel.Models.Documentacion.DocumentoWebVinBaseRecursosExtra dwvbr in docDW.ListaDocumentoWebVinBaseRecursosExtra)
         {
-            mNumHorasIntervalo = pNumHorasIntervalo;
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+            List<AD.EntityModel.Models.Documentacion.BaseRecursosProyecto> filas = docDW.ListaBaseRecursosProyecto.Where(baseRec => baseRec.BaseRecursosID.Equals(dwvbr.BaseRecursosID)).ToList();
 
-        #region Metodos
-
-        /// <summary>
-        /// Procesa las visitas escritas en el fichero. Las agrupa y las procesa.
-        /// </summary>
-        public override void RealizarMantenimiento(EntityContext entityContext, EntityContextBASE entityContextBASE, UtilidadesVirtuoso utilidadesVirtuoso, LoggingService loggingService, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication)
-        {
-            ParametroAplicacionCN paramCN = new ParametroAplicacionCN(entityContext, loggingService, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
-            GestorParametroAplicacion gestorParametroAplicacion = new GestorParametroAplicacion();
-            ParametroAplicacionGBD parametroAplicacionGBD = new ParametroAplicacionGBD(loggingService, entityContext, mConfigService);
-            parametroAplicacionGBD.ObtenerConfiguracionGnoss(gestorParametroAplicacion);
-            mUrlIntragnoss = gestorParametroAplicacion.ParametroAplicacion.Find(parametroApp => parametroApp.Parametro.Equals("UrlIntragnoss")).Valor;
-
-            DocumentacionCN docCN = new DocumentacionCN(entityContext, loggingService, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
-            DataWrapperDocumentacion docDW = docCN.ObtenerUltimosRecursosVisitados(mNumHorasIntervalo);
-            VirtuosoAD virtuosoAD = new VirtuosoAD(loggingService, entityContext, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<VirtuosoAD>(), mLoggerFactory);
-            FacetadoAD facAD = new FacetadoAD(mUrlIntragnoss, loggingService, entityContext, mConfigService, virtuosoAD, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<FacetadoAD>(), mLoggerFactory);
-
-            foreach(AD.EntityModel.Models.Documentacion.DocumentoWebVinBaseRecursosExtra dwvbr in docDW.ListaDocumentoWebVinBaseRecursosExtra)
+            if (filas.Count > 0)
             {
-                List<AD.EntityModel.Models.Documentacion.BaseRecursosProyecto> filas = docDW.ListaBaseRecursosProyecto.Where(baseRec => baseRec.BaseRecursosID.Equals(dwvbr.BaseRecursosID)).ToList();
+                // No hace falta consultar si exite el triple porque el Base lo inserta al crear el documento.
 
-                if (filas.Count > 0)
-                {
-                    // No hace falta consultar si exite el triple porque el Base lo inserta al crear el documento.
-
-                    string grafo = mUrlIntragnoss + filas[0].ProyectoID.ToString().ToLower();
-                    facAD.ActualizarVirtuoso("SPARQL MODIFY GRAPH <" + grafo + "> DELETE {?s ?p ?o. } INSERT { ?s ?p " + dwvbr.NumeroConsultas + ".}  WHERE {?s ?p ?o. FILTER(?s = <http://gnoss/" + dwvbr.DocumentoID.ToString().ToUpper() + "> AND ?p = <http://gnoss/hasnumeroVisitas>)}", grafo);
-                }
+                string grafo = mUrlIntragnoss + filas[0].ProyectoID.ToString().ToLower();
+                facAD.ActualizarVirtuoso("SPARQL MODIFY GRAPH <" + grafo + "> DELETE {?s ?p ?o. } INSERT { ?s ?p " + dwvbr.NumeroConsultas + ".}  WHERE {?s ?p ?o. FILTER(?s = <http://gnoss/" + dwvbr.DocumentoID.ToString().ToUpper() + "> AND ?p = <http://gnoss/hasnumeroVisitas>)}", grafo);
             }
-
-            facAD.Dispose();
-            docCN.Dispose();
         }
 
-        #endregion
+        facAD.Dispose();
+        docCN.Dispose();
+    }
 
-        protected override ControladorServicioGnoss ClonarControlador()
-        {
-            return new ActualizarNumeroVisitasVirtuoso(mNumHorasIntervalo, ScopedFactory, mConfigService, mLoggerFactory.CreateLogger<ActualizarNumeroVisitasVirtuoso>(), mLoggerFactory);
-        }
+    #endregion
+
+    protected override ControladorServicioGnoss ClonarControlador()
+    {
+        return new ActualizarNumeroVisitasVirtuoso(mNumHorasIntervalo, ScopedFactory, mConfigService, mLoggerFactory.CreateLogger<ActualizarNumeroVisitasVirtuoso>(), mLoggerFactory);
     }
 }

@@ -11,40 +11,39 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Gnoss.BackgroundTask.VisitRegistry
+namespace Gnoss.BackgroundTask.VisitRegistry;
+
+public class VisitRegistryWorker : Worker
 {
-    public class VisitRegistryWorker : Worker
+    private volatile Dictionary<int, List<string>> mSocketsList = new Dictionary<int, List<string>>();
+    private readonly ConfigService _configService;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public VisitRegistryWorker(ConfigService configService, IServiceScopeFactory scopeFactory, ILogger<VisitRegistryWorker> logger, ILoggerFactory loggerFactory) : base(logger, scopeFactory)
     {
-        private volatile Dictionary<int, List<string>> mSocketsList = new Dictionary<int, List<string>>();
-        private readonly ConfigService _configService;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-
-        public VisitRegistryWorker(ConfigService configService, IServiceScopeFactory scopeFactory, ILogger<VisitRegistryWorker> logger, ILoggerFactory loggerFactory) : base(logger, scopeFactory)
-        {
-            _configService = configService;
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+        _configService = configService;
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
 
 
-        protected override List<ControladorServicioGnoss> ObtenerControladores()
-        {
-            int numVisitasHilo = _configService.ObtenerNumVisitasHilo();
-            int numHilosAbiertos = _configService.ObtenerNumHilosAbiertos();
-            int minutosAntesProcesar = _configService.ObtenerMinutosAntesProcesar();
-            int horasProcesarVisitasVirtuoso = _configService.ObtenerHorasProcesarVisitasVirtuoso();
-            ControladorServicioGnoss.INTERVALO_SEGUNDOS = _configService.ObtenerIntervalo();
-            int puerto = _configService.ObtenerPuertoUDP();
+    protected override List<ControladorServicioGnoss> ObtenerControladores()
+    {
+        int numVisitasHilo = _configService.ObtenerNumVisitasHilo();
+        int numHilosAbiertos = _configService.ObtenerNumHilosAbiertos();
+        int minutosAntesProcesar = _configService.ObtenerMinutosAntesProcesar();
+        int horasProcesarVisitasVirtuoso = _configService.ObtenerHorasProcesarVisitasVirtuoso();
+        ControladorServicioGnoss.INTERVALO_SEGUNDOS = _configService.ObtenerIntervalo();
+        int puerto = _configService.ObtenerPuertoUDP();
 
-            mSocketsList.Add(puerto, new List<string>());
-            List<ControladorServicioGnoss> controladores = new List<ControladorServicioGnoss>();
-            controladores.Add(new Controller_UDPListener(mSocketsList[puerto], puerto, ScopedFactory, _configService, mLoggerFactory.CreateLogger<Controller_UDPListener>(), mLoggerFactory));
+        mSocketsList.Add(puerto, new List<string>());
+        List<ControladorServicioGnoss> controladores = new List<ControladorServicioGnoss>();
+        controladores.Add(new Controller_UDPListener(mSocketsList[puerto], puerto, ScopedFactory, _configService, mLoggerFactory.CreateLogger<Controller_UDPListener>(), mLoggerFactory));
 
-            controladores.Add(new Controller_ProcessarLista(numVisitasHilo, numHilosAbiertos, minutosAntesProcesar, mSocketsList[puerto], puerto, horasProcesarVisitasVirtuoso, ScopedFactory, _configService, mLoggerFactory.CreateLogger<Controller_ProcessarLista>(), mLoggerFactory));
+        controladores.Add(new Controller_ProcessarLista(numVisitasHilo, numHilosAbiertos, minutosAntesProcesar, mSocketsList[puerto], puerto, horasProcesarVisitasVirtuoso, ScopedFactory, _configService, mLoggerFactory.CreateLogger<Controller_ProcessarLista>(), mLoggerFactory));
 
 
-            return controladores;
-        }
+        return controladores;
     }
 }
